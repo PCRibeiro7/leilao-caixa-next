@@ -5,11 +5,7 @@ export async function GET(_request: NextRequest, { params }: { params: { id: str
     const { id } = params;
     const supabase = createClient();
 
-    const { data, error } = await supabase
-        .from("properties")
-        .select()
-        .eq("caixaId", id)
-        .single();
+    const { data, error } = await supabase.from("properties").select().eq("caixaId", id).single();
 
     if (error || !data) {
         return NextResponse.json({ error: "Property not found" }, { status: 404 });

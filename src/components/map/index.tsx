@@ -169,44 +169,44 @@ const MainMap = (props: MapProps) => {
                 </div>
             )}
             <MapContainer
-            center={DEFAULT_CENTER}
-            zoom={defaults.zoom}
-            className="h-[100%] w-[100%] z-[1]"
-            preferCanvas={true}
-            ref={setMap}
-        >
-            <TileLayer
-                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-            />
-            {showLegend && <Legend map={map} />}
-            <MarkerClusterGroup
-                chunkedLoading
-                iconCreateFunction={createClusterCustomIcon}
-                maxClusterRadius={50}
-                spiderfyOnMaxZoom
-                showCoverageOnHover={false}
+                center={DEFAULT_CENTER}
+                zoom={defaults.zoom}
+                className="h-[100%] w-[100%] z-[1]"
+                preferCanvas={true}
+                ref={setMap}
             >
-                {properties.map((property) => (
-                    <Marker
-                        key={property.caixaId}
-                        position={[property.latitude, property.longitude]}
-                        icon={defaultMarkerIcon}
-                        ref={(node) => {
-                            const refsMap = itemsRef.current;
-                            if (node) {
-                                refsMap.set(property.caixaId, node);
-                            }
-                            return () => {
-                                refsMap.delete(property.caixaId);
-                            };
-                        }}
-                    >
-                        <PropertyPopup caixaId={property.caixaId} />
-                    </Marker>
-                ))}
-            </MarkerClusterGroup>
-        </MapContainer>
+                <TileLayer
+                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                />
+                {showLegend && <Legend map={map} />}
+                <MarkerClusterGroup
+                    chunkedLoading
+                    iconCreateFunction={createClusterCustomIcon}
+                    maxClusterRadius={50}
+                    spiderfyOnMaxZoom
+                    showCoverageOnHover={false}
+                >
+                    {properties.map((property) => (
+                        <Marker
+                            key={property.caixaId}
+                            position={[property.latitude, property.longitude]}
+                            icon={defaultMarkerIcon}
+                            ref={(node) => {
+                                const refsMap = itemsRef.current;
+                                if (node) {
+                                    refsMap.set(property.caixaId, node);
+                                }
+                                return () => {
+                                    refsMap.delete(property.caixaId);
+                                };
+                            }}
+                        >
+                            <PropertyPopup caixaId={property.caixaId} />
+                        </Marker>
+                    ))}
+                </MarkerClusterGroup>
+            </MapContainer>
         </div>
     );
 };

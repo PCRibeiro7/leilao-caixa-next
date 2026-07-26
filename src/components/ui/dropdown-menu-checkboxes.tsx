@@ -159,7 +159,9 @@ export function DropdownMenuCheckboxes(props: DropdownMenuCheckboxesProps) {
                                   checked={option.checked}
                                   onCheckedChange={(checked) => onCheckedChange(option.label, checked)}
                               >
-                                  {option.icon ? <i className={option.icon.className} style={option.icon.style}></i> : null}
+                                  {option.icon ? (
+                                      <i className={option.icon.className} style={option.icon.style}></i>
+                                  ) : null}
                                   {option.display || option.label}
                               </DropdownMenuCheckboxItem>
                           ))}

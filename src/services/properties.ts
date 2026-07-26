@@ -5,7 +5,9 @@ import { createAdminClient } from "@/utils/supabase/admin";
 const supabase = createAdminClient();
 const PROPERTIES_TABLE_NAME = "properties";
 
-export async function fetchAllProperties<Fields extends keyof Tables<"properties">>(fields?: Fields[]): Promise<Pick<Tables<"properties">, Fields>[]> {
+export async function fetchAllProperties<Fields extends keyof Tables<"properties">>(
+    fields?: Fields[],
+): Promise<Pick<Tables<"properties">, Fields>[]> {
     const { count: propertiesCount } = await supabase
         .from(PROPERTIES_TABLE_NAME)
         .select("caixaId", { count: "exact", head: true });

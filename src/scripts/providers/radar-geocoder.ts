@@ -9,7 +9,7 @@ export async function fetchRadarGeocode(
 ): Promise<{ lat: number; lng: number } | null> {
     try {
         const address = formatAddress(property, attemptCount);
-        
+
         const response = await axios.get(`https://api.radar.io/v1/geocode/forward`, {
             params: {
                 country: "BR",

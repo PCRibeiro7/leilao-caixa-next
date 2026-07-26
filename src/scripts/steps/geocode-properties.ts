@@ -32,9 +32,7 @@ export default async function geocodeProperties(maxProperties?: number): Promise
     }
 
     const newProperties = properties.filter((property) => {
-        return !geocodedProperties.some(
-            (existingProperty) => existingProperty.caixaId === property.caixaId,
-        );
+        return !geocodedProperties.some((existingProperty) => existingProperty.caixaId === property.caixaId);
     });
     console.log(`New properties found: ${newProperties.length}`);
 

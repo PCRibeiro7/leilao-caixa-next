@@ -1,11 +1,7 @@
 import fetchRawCsv from "@/scripts/steps/fetch-raw-csv";
 import parseCsvToProperties from "@/scripts/steps/parse-csv-to-properties";
 import geocodeProperties from "@/scripts/steps/geocode-properties";
-import {
-    acquirePipelineLock,
-    setPipelineState,
-    PipelineStep,
-} from "@/services/pipelineState";
+import { acquirePipelineLock, setPipelineState, PipelineStep } from "@/services/pipelineState";
 import { HandlerEvent, schedule } from "@netlify/functions";
 
 const GEOCODE_BATCH_SIZE = 5000; // Number of properties to geocode per batch. Adjust based on performance testing and API rate limits.

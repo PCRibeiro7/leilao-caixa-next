@@ -62,7 +62,8 @@ export async function resolveGeocode(
                 console.log(
                     `Result out of bounds for city: ${property.city} (lat: ${result.lat}, lng: ${result.lng}). Trying next attempt/provider.`,
                 );
-                const isLastAttemptOfLastProvider = index === GEOCODER_CHAIN.length - 1 && attempt === step.maxAttempts - 1;
+                const isLastAttemptOfLastProvider =
+                    index === GEOCODER_CHAIN.length - 1 && attempt === step.maxAttempts - 1;
                 if (!isLastAttemptOfLastProvider) {
                     continue;
                 }

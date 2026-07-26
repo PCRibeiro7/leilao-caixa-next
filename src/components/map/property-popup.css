@@ -148,8 +148,12 @@
 
 /* Skeleton loading state */
 @keyframes popup-shimmer {
-    0% { background-position: -260px 0; }
-    100% { background-position: 260px 0; }
+    0% {
+        background-position: -260px 0;
+    }
+    100% {
+        background-position: 260px 0;
+    }
 }
 
 .popup-skeleton__img {

@@ -44,9 +44,7 @@ export async function GET() {
         if (data) allRows.push(...data);
     }
 
-    const states = [...new Set(allRows.map((r) => r.state))]
-        .filter(Boolean)
-        .sort((a, b) => a.localeCompare(b));
+    const states = [...new Set(allRows.map((r) => r.state))].filter(Boolean).sort((a, b) => a.localeCompare(b));
 
     const cityMap = new Map<string, { city: string; state: string }>();
     for (const r of allRows) {
@@ -64,9 +62,7 @@ export async function GET() {
             });
         }
     }
-    const neighborhoods = [...neighborhoodMap.values()].sort((a, b) =>
-        a.neighborhood.localeCompare(b.neighborhood),
-    );
+    const neighborhoods = [...neighborhoodMap.values()].sort((a, b) => a.neighborhood.localeCompare(b.neighborhood));
 
     const sellingTypes = [...new Set(allRows.map((r) => r.sellingType))].filter(Boolean);
     const types = [...new Set(allRows.map((r) => r.type))].filter(Boolean);

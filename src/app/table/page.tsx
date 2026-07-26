@@ -97,7 +97,13 @@ export default function Page() {
                             <div className="h-full w-1/3 rounded-full bg-zinc-900 dark:bg-white animate-[shimmer_1.2s_ease-in-out_infinite]" />
                         </div>
                     )}
-                    <div className={loading ? "opacity-40 pointer-events-none transition-opacity duration-300" : "transition-opacity duration-300"}>
+                    <div
+                        className={
+                            loading
+                                ? "opacity-40 pointer-events-none transition-opacity duration-300"
+                                : "transition-opacity duration-300"
+                        }
+                    >
                         <PropertiesTable properties={properties} onRowClick={handleRowClick} />
                     </div>
                 </div>

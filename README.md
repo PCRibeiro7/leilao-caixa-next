@@ -40,15 +40,15 @@ flowchart LR
 
 ## 🧰 Tech Stack
 
-| Layer          | Technologies                                                                  |
-| -------------- | ----------------------------------------------------------------------------- |
-| **Frontend**   | Next.js 14 (App Router), React 18, TypeScript, Tailwind CSS, Radix UI/shadcn  |
-| **Map**        | Leaflet, react-leaflet, react-leaflet-cluster, OpenStreetMap tiles            |
-| **Table**      | TanStack Table                                                                |
-| **Backend**    | Supabase (PostgreSQL + Storage), Netlify scheduled/background functions       |
-| **Scraping**   | scrape.do, Puppeteer (+ stealth plugin)                                       |
-| **Geocoding**  | Google Maps, GeocodeMaps, Nominatim, Radar                                    |
-| **Monitoring** | Google Cloud Monitoring (geocoding API usage tracking)                        |
+| Layer          | Technologies                                                                 |
+| -------------- | ---------------------------------------------------------------------------- |
+| **Frontend**   | Next.js 14 (App Router), React 18, TypeScript, Tailwind CSS, Radix UI/shadcn |
+| **Map**        | Leaflet, react-leaflet, react-leaflet-cluster, OpenStreetMap tiles           |
+| **Table**      | TanStack Table                                                               |
+| **Backend**    | Supabase (PostgreSQL + Storage), Netlify scheduled/background functions      |
+| **Scraping**   | scrape.do, Puppeteer (+ stealth plugin)                                      |
+| **Geocoding**  | Google Maps, GeocodeMaps, Nominatim, Radar                                   |
+| **Monitoring** | Google Cloud Monitoring (geocoding API usage tracking)                       |
 
 ## 🚀 Getting Started
 

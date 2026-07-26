@@ -89,7 +89,7 @@ export default function Filter(props: FilterProps) {
             state: filterOptions.states,
             city: filterOptions.cities.map((c) => c.city),
             neighborhood: filterOptions.neighborhoods.map((n) => n.neighborhood),
-            geocodePrecision: (ToArray(GeocodePrecision) as GeocodePrecision[]),
+            geocodePrecision: ToArray(GeocodePrecision) as GeocodePrecision[],
         }),
         [filterOptions],
     );
@@ -134,13 +134,9 @@ export default function Filter(props: FilterProps) {
 
     const availableCities = useMemo(
         () =>
-            [
-                ...new Set(
-                    filterOptions.cities
-                        .filter((c) => filters.state.includes(c.state))
-                        .map((c) => c.city),
-                ),
-            ].sort((a, b) => a.localeCompare(b)),
+            [...new Set(filterOptions.cities.filter((c) => filters.state.includes(c.state)).map((c) => c.city))].sort(
+                (a, b) => a.localeCompare(b),
+            ),
         [filterOptions.cities, filters.state],
     );
 
@@ -239,7 +235,10 @@ export default function Filter(props: FilterProps) {
             state: f.state.length === initialFilters.state.length ? [] : f.state,
             city: f.city.length === availableCities.length ? [] : f.city,
             neighborhood: allAvailableSelected ? [] : f.neighborhood,
-            geocodePrecision: f.geocodePrecision.length === initialFilters.geocodePrecision.length ? [] : f.geocodePrecision.map(String),
+            geocodePrecision:
+                f.geocodePrecision.length === initialFilters.geocodePrecision.length
+                    ? []
+                    : f.geocodePrecision.map(String),
             createdAtDate: f.createdAtDate.length === initialFilters.createdAtDate.length ? [] : f.createdAtDate,
         };
     }

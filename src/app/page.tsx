@@ -21,18 +21,19 @@ export default function Page() {
         setFilters(newFilters);
     }, []);
 
-    const hasActiveFilters = filters && filterOptions && (
-        filters.minPrice !== filterOptions.minPrice ||
-        filters.maxPrice !== filterOptions.maxPrice ||
-        filters.minDiscount !== filterOptions.minDiscount ||
-        filters.sellingType.length > 0 ||
-        filters.type.length > 0 ||
-        filters.state.length > 0 ||
-        filters.city.length > 0 ||
-        filters.neighborhood.length > 0 ||
-        filters.geocodePrecision.length > 0 ||
-        filters.createdAtDate.length > 0
-    );
+    const hasActiveFilters =
+        filters &&
+        filterOptions &&
+        (filters.minPrice !== filterOptions.minPrice ||
+            filters.maxPrice !== filterOptions.maxPrice ||
+            filters.minDiscount !== filterOptions.minDiscount ||
+            filters.sellingType.length > 0 ||
+            filters.type.length > 0 ||
+            filters.state.length > 0 ||
+            filters.city.length > 0 ||
+            filters.neighborhood.length > 0 ||
+            filters.geocodePrecision.length > 0 ||
+            filters.createdAtDate.length > 0);
 
     if (!filterOptions) {
         return (
