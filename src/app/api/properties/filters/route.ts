@@ -77,7 +77,7 @@ export async function GET() {
     const createdAtDates = [
         ...new Set(
             allRows
-                .sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0))
+                .sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0))
                 .map((r) => moment(r.createdAt).format("DD/MM/YYYY")),
         ),
     ].filter(Boolean);

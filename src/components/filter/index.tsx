@@ -258,7 +258,7 @@ export default function Filter(props: FilterProps) {
     return (
         <Drawer direction={isMd ? "right" : "bottom"} open={isFilterDrawerOpen} onOpenChange={setIsFilterDrawerOpen}>
             <DrawerTrigger asChild>
-                <Button variant={"default"} className={buttonClassName}>
+                <Button variant={"default"} className={buttonClassName} disabled={loading}>
                     Filtrar Imóveis
                 </Button>
             </DrawerTrigger>
