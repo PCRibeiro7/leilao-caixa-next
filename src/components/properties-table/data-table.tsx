@@ -1,74 +1,106 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
-    ColumnDef,
     flexRender,
     getCoreRowModel,
     getPaginationRowModel,
     getSortedRowModel,
-    Row,
-    SortingState,
     useReactTable,
+    type SortingState,
+    type TableOptions,
 } from "@tanstack/react-table";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useState, type ReactNode } from "react";
 
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { useState } from "react";
+type Props<T> = {
+    columns: TableOptions<T>["columns"];
+    data: T[];
+    getRowId: (item: T) => string;
+    selectedId?: string;
+    onSelect: (item: T, trigger: HTMLElement) => void;
+    renderCard: (item: T, selected: boolean) => ReactNode;
+};
 
-import { ChevronLeftIcon, ChevronRightIcon, DoubleArrowLeftIcon, DoubleArrowRightIcon } from "@radix-ui/react-icons";
+const mobileSortOptions = [
+    { id: "price", desc: false, label: "Menor preço" },
+    { id: "price", desc: true, label: "Maior preço" },
+    { id: "discount", desc: true, label: "Maior desconto" },
+    { id: "area", desc: true, label: "Maior área" },
+];
 
-import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-
-interface DataTableProps<TData, TValue> {
-    columns: ColumnDef<TData, TValue>[];
-    data: TData[];
-    onRowClick?: (row: Row<TData>) => void;
-}
-
-export function DataTable<TData, TValue>({ columns, data, onRowClick }: DataTableProps<TData, TValue>) {
+export function DataTable<T>({ columns, data, getRowId, selectedId, onSelect, renderCard }: Props<T>) {
     const [sorting, setSorting] = useState<SortingState>([]);
 
     const table = useReactTable({
         data,
         columns,
+        getRowId,
         getCoreRowModel: getCoreRowModel(),
         getPaginationRowModel: getPaginationRowModel(),
-        onSortingChange: setSorting,
         getSortedRowModel: getSortedRowModel(),
-        state: {
-            sorting,
-        },
-        initialState: {
-            pagination: {
-                pageIndex: 0,
-                pageSize: 50,
-            },
-        },
+        onSortingChange: setSorting,
+        state: { sorting },
+        initialState: { pagination: { pageIndex: 0, pageSize: 20 } },
     });
+    const rows = table.getRowModel().rows;
+    const { pageIndex, pageSize } = table.getState().pagination;
+    const start = pageIndex * pageSize + 1;
+    const end = start + rows.length - 1;
+    const mobileSort = mobileSortOptions.findIndex(
+        ({ id, desc }) => sorting[0]?.id === id && sorting[0]?.desc === desc,
+    );
 
     return (
-        <div className="rounded-lg border border-zinc-200 dark:border-zinc-800 overflow-hidden">
-            <div className="h-[55vh] overflow-auto">
-                <Table>
-                    <TableHeader className="sticky top-0 z-10 bg-zinc-50 dark:bg-zinc-900">
-                        {table.getHeaderGroups().map((headerGroup) => (
-                            <TableRow
-                                key={headerGroup.id}
-                                className="border-b border-zinc-200 dark:border-zinc-800 hover:bg-transparent"
-                            >
-                                {headerGroup.headers.map((header) => {
+        <div className="min-w-0 md:overflow-hidden md:rounded-xl md:border md:bg-card">
+            <div className="mb-3 flex items-center justify-between gap-3 md:hidden">
+                <label htmlFor="property-sort" className="text-sm font-medium">
+                    Ordenar por
+                </label>
+                <select
+                    id="property-sort"
+                    className="h-10 max-w-[65%] rounded-lg border bg-background px-2 text-sm"
+                    value={mobileSort}
+                    onChange={(event) => {
+                        const option = mobileSortOptions[Number(event.target.value)];
+                        setSorting(option ? [{ id: option.id, desc: option.desc }] : []);
+                    }}
+                >
+                    <option value={-1}>Ordem padrão</option>
+                    {mobileSortOptions.map(({ label }, index) => (
+                        <option key={label} value={index}>
+                            {label}
+                        </option>
+                    ))}
+                </select>
+            </div>
+            <ul className="grid gap-2.5 md:hidden">
+                {rows.map((row) => (
+                    <li key={row.id}>{renderCard(row.original, row.id === selectedId)}</li>
+                ))}
+            </ul>
+            <div className="hidden overflow-auto md:block md:max-h-[calc(100dvh-17rem)] md:min-h-20">
+                <Table className="min-w-[860px]">
+                    <TableHeader className="sticky top-0 z-[1] bg-secondary [&_th]:whitespace-nowrap">
+                        {table.getHeaderGroups().map((group) => (
+                            <TableRow key={group.id}>
+                                {group.headers.map((header, index) => {
+                                    const sort = header.column.getIsSorted();
                                     return (
                                         <TableHead
                                             key={header.id}
-                                            className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider"
-                                            style={{
-                                                minWidth: header.column.columnDef.size,
-                                                maxWidth: header.column.columnDef.size,
-                                            }}
+                                            scope="col"
+                                            aria-sort={
+                                                sort === "asc"
+                                                    ? "ascending"
+                                                    : sort === "desc"
+                                                      ? "descending"
+                                                      : undefined
+                                            }
+                                            className={index === 0 ? "min-w-44 pl-4" : ""}
                                         >
-                                            {header.isPlaceholder
-                                                ? null
-                                                : flexRender(header.column.columnDef.header, header.getContext())}
+                                            {flexRender(header.column.columnDef.header, header.getContext())}
                                         </TableHead>
                                     );
                                 })}
@@ -76,98 +108,82 @@ export function DataTable<TData, TValue>({ columns, data, onRowClick }: DataTabl
                         ))}
                     </TableHeader>
                     <TableBody>
-                        {table.getRowModel().rows?.length ? (
-                            table.getRowModel().rows.map((row) => (
-                                <TableRow
-                                    key={row.id}
-                                    data-state={row.getIsSelected() && "selected"}
-                                    onClick={() => onRowClick?.(row)}
-                                    className="cursor-pointer text-sm hover:bg-blue-50/50 dark:hover:bg-zinc-800/50 transition-colors"
-                                >
-                                    {row.getVisibleCells().map((cell) => (
-                                        <TableCell
-                                            key={cell.id}
-                                            className="py-2.5"
-                                            style={{
-                                                minWidth: cell.column.columnDef.size,
-                                                maxWidth: cell.column.columnDef.size,
-                                            }}
-                                        >
-                                            {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                        {rows.map((row) => (
+                            <TableRow
+                                key={row.id}
+                                data-state={row.id === selectedId ? "selected" : undefined}
+                                className="cursor-pointer"
+                                onClick={(event) => {
+                                    const button = event.currentTarget.querySelector("button");
+                                    if (button) onSelect(row.original, button);
+                                }}
+                            >
+                                {row.getVisibleCells().map((cell, index) => {
+                                    const content = flexRender(cell.column.columnDef.cell, cell.getContext());
+                                    return (
+                                        <TableCell key={cell.id} className={index === 0 ? "pl-4" : ""}>
+                                            {index === 0 ? (
+                                                <button
+                                                    type="button"
+                                                    className="max-w-full rounded-sm text-left focus-visible:outline focus-visible:outline-primary hover:underline"
+                                                    onClick={(event) => {
+                                                        event.stopPropagation();
+                                                        onSelect(row.original, event.currentTarget);
+                                                    }}
+                                                >
+                                                    {content}
+                                                </button>
+                                            ) : (
+                                                content
+                                            )}
                                         </TableCell>
-                                    ))}
-                                </TableRow>
-                            ))
-                        ) : (
-                            <TableRow>
-                                <TableCell colSpan={columns.length} className="h-24 text-center text-zinc-500">
-                                    Sem Resultados.
-                                </TableCell>
+                                    );
+                                })}
                             </TableRow>
-                        )}
+                        ))}
                     </TableBody>
                 </Table>
             </div>
-            <div className="flex items-center justify-between px-4 py-3 border-t border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-900/50">
-                <div className="flex items-center gap-2 text-sm text-zinc-500 dark:text-zinc-400">
-                    <span>Linhas por página</span>
-                    <Select
-                        value={`${table.getState().pagination.pageSize}`}
-                        onValueChange={(value) => {
-                            table.setPageSize(Number(value));
-                        }}
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t py-2.5 text-sm md:mt-0 md:px-4">
+                <div className="hidden items-center gap-2 text-muted-foreground md:flex">
+                    <label htmlFor="property-page-size">Linhas por página</label>
+                    <select
+                        id="property-page-size"
+                        value={pageSize}
+                        className="h-9 rounded-lg border bg-background px-2 text-foreground"
+                        onChange={(event) => table.setPageSize(Number(event.target.value))}
                     >
-                        <SelectTrigger className="h-8 w-[70px]">
-                            <SelectValue placeholder={table.getState().pagination.pageSize} />
-                        </SelectTrigger>
-                        <SelectContent side="top">
-                            {[50, 100, 500].map((pageSize) => (
-                                <SelectItem key={pageSize} value={`${pageSize}`}>
-                                    {pageSize}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
+                        {[20, 50, 100, 500].map((size) => (
+                            <option key={size} value={size}>
+                                {size}
+                            </option>
+                        ))}
+                    </select>
                 </div>
-                <span className="text-sm font-medium text-zinc-600 dark:text-zinc-300">
-                    Página {table.getState().pagination.pageIndex + 1} de {table.getPageCount()}
+                <span className="text-muted-foreground">
+                    {start.toLocaleString("pt-BR")}–{end.toLocaleString("pt-BR")} de{" "}
+                    {data.length.toLocaleString("pt-BR")}
                 </span>
-                <div className="flex items-center gap-1">
+                <div className="flex gap-1">
                     <Button
-                        variant="ghost"
+                        type="button"
+                        variant="outline"
                         size="icon"
-                        className="h-8 w-8 hidden lg:flex"
-                        onClick={() => table.setPageIndex(0)}
-                        disabled={!table.getCanPreviousPage()}
-                    >
-                        <DoubleArrowLeftIcon className="h-4 w-4" />
-                    </Button>
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8"
+                        aria-label="Página anterior"
                         onClick={() => table.previousPage()}
                         disabled={!table.getCanPreviousPage()}
                     >
-                        <ChevronLeftIcon className="h-4 w-4" />
+                        <ChevronLeft aria-hidden />
                     </Button>
                     <Button
-                        variant="ghost"
+                        type="button"
+                        variant="outline"
                         size="icon"
-                        className="h-8 w-8"
+                        aria-label="Próxima página"
                         onClick={() => table.nextPage()}
                         disabled={!table.getCanNextPage()}
                     >
-                        <ChevronRightIcon className="h-4 w-4" />
-                    </Button>
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 hidden lg:flex"
-                        onClick={() => table.setPageIndex(table.getPageCount() - 1)}
-                        disabled={!table.getCanNextPage()}
-                    >
-                        <DoubleArrowRightIcon className="h-4 w-4" />
+                        <ChevronRight aria-hidden />
                     </Button>
                 </div>
             </div>

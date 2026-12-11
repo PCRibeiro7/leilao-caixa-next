@@ -1,214 +1,159 @@
 "use client";
 
-import { SelectedProperty } from "@/app/table/page";
-import { GeocodedProperty } from "@/types/Property";
-import { DivIcon, Map as IMap, Marker as LeafletMarker, Point } from "leaflet";
-import "leaflet-defaulticon-compatibility";
-import "leaflet-defaulticon-compatibility/dist/leaflet-defaulticon-compatibility.css";
+import { Button } from "@/components/ui/button";
+import type { PropertyMarker } from "@/types/Property";
+import { hasMapPosition } from "@/utils/property-display";
+import { DivIcon, latLngBounds, type LatLngTuple } from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { useEffect, useRef, useState } from "react";
-import { MapContainer, Marker, TileLayer } from "react-leaflet";
+import { ScanLine } from "lucide-react";
+import { useEffect, useMemo, useRef } from "react";
+import { MapContainer, Marker, TileLayer, useMap } from "react-leaflet";
 import MarkerClusterGroup from "react-leaflet-cluster";
-import Legend from "./map-legend";
 import "./map.css";
-import PropertyPopup from "./property-popup";
 
-export interface MapProps {
-    properties: GeocodedProperty[];
-    showLegend: boolean;
-    map: IMap | null;
-    setMap: (map: IMap) => void;
-    selectedProperty?: SelectedProperty;
-    loading?: boolean;
-}
-
-const defaults = {
-    zoom: 4,
+export type MapProps = {
+    properties: PropertyMarker[];
+    locationKey: string | undefined;
+    selectedId?: string;
+    focusSelected?: boolean;
+    compact?: boolean;
+    onSelect: (id: string, trigger?: HTMLElement | null) => void;
 };
 
-const pinSvg = (color: string) =>
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 36" width="24" height="36"><path d="M12 0C5.4 0 0 5.4 0 12c0 9 12 24 12 24s12-15 12-24C24 5.4 18.6 0 12 0z" fill="${color}"/><circle cx="12" cy="12" r="5" fill="white"/></svg>`;
+type Plot = PropertyMarker & { position: LatLngTuple };
 
-const selectedMarkerIcon = new DivIcon({
-    html: pinSvg("#c0392b"),
-    className: "custom-marker custom-marker--selected",
-    iconSize: new Point(30, 45),
-    iconAnchor: new Point(15, 45),
-});
+const brazilCenter: LatLngTuple = [-14.235, -51.9253];
 
-const defaultMarkerIcon = new DivIcon({
-    html: pinSvg("#3388ff"),
-    className: "custom-marker custom-marker--default",
-    iconSize: new Point(24, 36),
-    iconAnchor: new Point(12, 36),
-});
-
-function calculateCenter(properties: GeocodedProperty[]): [number, number] {
-    const avgLatitude = properties.reduce((sum, p) => sum + p.latitude, 0) / properties.length;
-    const avgLongitude = properties.reduce((sum, p) => sum + p.longitude, 0) / properties.length;
-    return [avgLatitude, avgLongitude];
+function pin(className: string) {
+    return new DivIcon({ className: "listing-marker " + className, iconSize: [26, 32], iconAnchor: [13, 30] });
 }
 
-const DEFAULT_CENTER: [number, number] = [-14.235, -51.9253]; // Centro do Brasil
+const exactPin = pin("listing-marker--exact");
+const approximatePin = pin("listing-marker--approximate");
+const selectedPin = pin("listing-marker--selected");
 
-const createClusterCustomIcon = (cluster: { getChildCount: () => number }): DivIcon => {
+function createClusterIcon(cluster: { getChildCount: () => number }) {
     const count = cluster.getChildCount();
-    let sizeClass = "custom-cluster-small";
-    let size = 36;
-    if (count >= 100) {
-        sizeClass = "custom-cluster-large";
-        size = 52;
-    } else if (count >= 20) {
-        sizeClass = "custom-cluster-medium";
-        size = 44;
-    }
+    const size = count >= 100 ? 48 : count >= 20 ? 42 : 36;
     return new DivIcon({
-        html: `<span>${count}</span>`,
-        className: `custom-cluster ${sizeClass}`,
-        iconSize: new Point(size, size),
-        iconAnchor: new Point(size / 2, size / 2),
+        html: "<span>" + count.toLocaleString("pt-BR") + "</span>",
+        className: "listing-cluster",
+        iconSize: [size, size],
+        iconAnchor: [size / 2, size / 2],
     });
-};
+}
 
-const MainMap = (props: MapProps) => {
-    const { properties, showLegend, map, setMap, selectedProperty, loading } = props;
-    const itemsRef = useRef<Map<string, LeafletMarker>>(new Map());
-    const [rendering, setRendering] = useState(false);
-    const prevPropertiesRef = useRef(properties);
-
-    // Mark as rendering when properties change
-    if (properties !== prevPropertiesRef.current) {
-        prevPropertiesRef.current = properties;
-        if (properties.length > 0) {
-            setRendering(true);
-        }
-    }
-
-    // Clear rendering after markers are painted
-    useEffect(() => {
-        if (!rendering || properties.length === 0) return;
-        // Double rAF ensures the browser has committed and painted the frame
-        const id = requestAnimationFrame(() => {
-            requestAnimationFrame(() => {
-                setRendering(false);
-            });
-        });
-        return () => cancelAnimationFrame(id);
-    }, [rendering, properties]);
-
-    const showOverlay = loading || rendering;
+function MapViewport({ plots, locationKey, focus }: { plots: Plot[]; locationKey?: string; focus?: Plot }) {
+    const map = useMap();
+    const fittedLocation = useRef<string>();
+    const focusedId = useRef<string>();
+    const bounds = useMemo(() => latLngBounds(plots.map(({ position }) => position)), [plots]);
 
     useEffect(() => {
-        window.scrollTo(0, 0);
+        const observer = new ResizeObserver(() => map.invalidateSize({ pan: false }));
+        observer.observe(map.getContainer());
+        return () => observer.disconnect();
+    }, [map]);
 
-        if (selectedProperty?.new) {
-            map?.setView([selectedProperty.new.latitude, selectedProperty.new.longitude], 50, {
-                animate: true,
-                duration: 0.5,
-            });
-            const selectedMarker = itemsRef.current.get(selectedProperty.new.caixaId);
-            if (selectedMarker) {
-                selectedMarker.setIcon(selectedMarkerIcon);
-            }
-        }
-
-        if (selectedProperty?.old) {
-            const oldMarker = itemsRef.current.get(selectedProperty.old.caixaId);
-            if (oldMarker) {
-                oldMarker.setIcon(defaultMarkerIcon);
-            }
-        }
-    }, [map, selectedProperty]);
-
-    const hasFittedRef = useRef(false);
     useEffect(() => {
-        if (!map || properties.length === 0) return;
-        const center = calculateCenter(properties);
-        map.setView(center, 8, { animate: hasFittedRef.current });
-        hasFittedRef.current = true;
-    }, [map, properties]);
+        if (locationKey === undefined || fittedLocation.current === locationKey) return;
+        if (!bounds.isValid()) {
+            fittedLocation.current = undefined;
+            return;
+        }
+        map.fitBounds(bounds, { padding: [40, 40], maxZoom: 14, animate: false });
+        fittedLocation.current = locationKey;
+    }, [bounds, locationKey, map]);
 
-    if (!showOverlay && properties.length === 0) {
+    useEffect(() => {
+        if (focus && focusedId.current !== focus.caixaId) {
+            map.setView(focus.position, Math.max(map.getZoom(), 14), { animate: false });
+        }
+        focusedId.current = focus?.caixaId;
+    }, [focus, map]);
+
+    if (!bounds.isValid()) return null;
+
+    return (
+        <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            aria-label="Enquadrar resultados no mapa"
+            title="Enquadrar resultados no mapa"
+            className="absolute right-3 top-3 z-[500] size-10 rounded-lg shadow-md"
+            onClick={() => map.fitBounds(bounds, { padding: [40, 40], maxZoom: 14, animate: false })}
+        >
+            <ScanLine aria-hidden />
+        </Button>
+    );
+}
+
+export default function MainMap({ properties, locationKey, selectedId, focusSelected, compact, onSelect }: MapProps) {
+    const plots = useMemo(
+        () =>
+            properties.filter(hasMapPosition).map(
+                (property): Plot => ({
+                    ...property,
+                    position: [property.latitude, property.longitude],
+                }),
+            ),
+        [properties],
+    );
+    const focus = focusSelected ? plots.find(({ caixaId }) => caixaId === selectedId) : undefined;
+
+    function renderMarker(plot: Plot) {
+        const selected = plot.caixaId === selectedId;
+        const approximate = plot.geocodePrecision !== "address";
+        const label = "Imóvel " + plot.caixaId + (approximate ? " · Localização aproximada" : "");
+
         return (
-            <div className="flex flex-col justify-center items-center h-[100%] gap-4 bg-zinc-50 dark:bg-zinc-950 px-6">
-                <div className="w-14 h-14 rounded-2xl bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center">
-                    <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        width="28"
-                        height="28"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.5"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        className="text-zinc-400 dark:text-zinc-500"
-                    >
-                        <circle cx="11" cy="11" r="8" />
-                        <path d="m21 21-4.3-4.3" />
-                        <path d="M11 8v6" />
-                        <path d="M8 11h6" />
-                    </svg>
-                </div>
-                <div className="text-center">
-                    <p className="text-lg font-semibold text-zinc-700 dark:text-zinc-200">Nenhum imóvel encontrado</p>
-                    <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
-                        Tente ajustar os filtros para ver mais resultados
-                    </p>
-                </div>
-            </div>
+            <Marker
+                key={plot.caixaId}
+                position={plot.position}
+                icon={selected ? selectedPin : approximate ? approximatePin : exactPin}
+                zIndexOffset={selected ? 1000 : 0}
+                title={label}
+                alt={label}
+                eventHandlers={{ click: (event) => onSelect(plot.caixaId, event.target.getElement()) }}
+            />
         );
     }
 
     return (
-        <div className="relative h-[100%] w-[100%]">
-            {showOverlay && (
-                <div className="absolute inset-0 z-[2] flex flex-col items-center justify-center bg-zinc-50/80 dark:bg-zinc-950/80 backdrop-blur-[2px]">
-                    <div className="w-10 h-10 rounded-full border-[3px] border-zinc-200 dark:border-zinc-700 border-t-zinc-600 dark:border-t-zinc-300 animate-spin" />
-                    <p className="mt-3 text-sm font-medium text-zinc-500 dark:text-zinc-400">Carregando imóveis...</p>
+        <MapContainer
+            center={brazilCenter}
+            zoom={4}
+            minZoom={3}
+            className="h-full w-full bg-muted"
+            scrollWheelZoom={!compact}
+        >
+            <TileLayer
+                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+            />
+            <MapViewport plots={plots} locationKey={locationKey} focus={focus} />
+            <MarkerClusterGroup
+                chunkedLoading
+                iconCreateFunction={createClusterIcon}
+                maxClusterRadius={48}
+                spiderfyOnMaxZoom
+                showCoverageOnHover={false}
+            >
+                {plots.filter((plot) => plot !== focus).map(renderMarker)}
+            </MarkerClusterGroup>
+            {focus && renderMarker(focus)}
+            {plots.length > 0 && (
+                <div className="pointer-events-none absolute bottom-6 left-3 z-[500] flex max-w-[calc(100%-1.5rem)] flex-wrap gap-x-3 gap-y-1 rounded-lg border bg-background/95 px-2.5 py-1.5 text-[11px] font-medium text-foreground shadow-sm">
+                    <span className="flex items-center gap-1.5">
+                        <span className="size-2.5 rounded-full bg-emerald-700" aria-hidden /> Endereço
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                        <span className="size-2.5 rounded-full border-2 border-amber-700 bg-amber-100" aria-hidden />
+                        Localização aproximada
+                    </span>
                 </div>
             )}
-            <MapContainer
-                center={DEFAULT_CENTER}
-                zoom={defaults.zoom}
-                className="h-[100%] w-[100%] z-[1]"
-                preferCanvas={true}
-                ref={setMap}
-            >
-                <TileLayer
-                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                />
-                {showLegend && <Legend map={map} />}
-                <MarkerClusterGroup
-                    chunkedLoading
-                    iconCreateFunction={createClusterCustomIcon}
-                    maxClusterRadius={50}
-                    spiderfyOnMaxZoom
-                    showCoverageOnHover={false}
-                >
-                    {properties.map((property) => (
-                        <Marker
-                            key={property.caixaId}
-                            position={[property.latitude, property.longitude]}
-                            icon={defaultMarkerIcon}
-                            ref={(node) => {
-                                const refsMap = itemsRef.current;
-                                if (node) {
-                                    refsMap.set(property.caixaId, node);
-                                }
-                                return () => {
-                                    refsMap.delete(property.caixaId);
-                                };
-                            }}
-                        >
-                            <PropertyPopup caixaId={property.caixaId} />
-                        </Marker>
-                    ))}
-                </MarkerClusterGroup>
-            </MapContainer>
-        </div>
+        </MapContainer>
     );
-};
-
-export default MainMap;
+}

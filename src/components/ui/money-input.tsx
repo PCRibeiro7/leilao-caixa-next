@@ -1,47 +1,29 @@
 "use client";
+
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-type TextInputProps = {
+type MoneyInputProps = {
+    id: string;
     label: string;
     onChange: (newValue: number) => void;
     value: number;
+    placeholder?: string;
 };
 
-const countDecimals = function (value: number) {
-    if (Math.floor(value) === value) return 0;
-    return value.toString().split(".")[1].length || 0;
-};
+const formatter = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-// Brazilian currency config
-const moneyFormatter = Intl.NumberFormat("pt-BR", {
-    currency: "BRL",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-});
-
-export default function MoneyInput(props: TextInputProps) {
-    const { onChange, value } = props;
-
-    const digits = `${value}`.replace(/\D/g, "");
-    const maskedValue = moneyFormatter.format(Number(digits) / 10 ** countDecimals(value));
-
-    function handleChange(formattedValue: string) {
-        const digits = formattedValue.replace(/\D/g, "");
-        const realValue = Number(digits) / 100;
-        onChange(realValue);
-    }
-
+export default function MoneyInput({ id, label, onChange, value, placeholder }: MoneyInputProps) {
     return (
-        <div>
-            <Label>{props.label}</Label>
+        <div className="space-y-1.5">
+            <Label htmlFor={id}>{label}</Label>
             <Input
-                type="text"
+                id={id}
+                inputMode="decimal"
                 startAdornment="R$"
-                onChange={(ev) => {
-                    handleChange(ev.target.value);
-                }}
-                value={maskedValue}
+                placeholder={placeholder}
+                onChange={(event) => onChange(Number(event.target.value.replace(/\D/g, "")) / 100)}
+                value={value > 0 ? formatter.format(value) : ""}
             />
         </div>
     );

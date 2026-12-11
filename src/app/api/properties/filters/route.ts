@@ -6,7 +6,8 @@ import { NextResponse } from "next/server";
 export async function GET() {
     const supabase = createClient();
 
-    const { count } = await supabase.from("properties").select("caixaId", { count: "exact", head: true });
+    const { count, error } = await supabase.from("properties").select("caixaId", { count: "exact", head: true });
+    if (error || count === null) return optionsError();
 
     if (!count) {
         return NextResponse.json<FilterOptions>({
@@ -36,11 +37,13 @@ export async function GET() {
     }[] = [];
 
     for (let i = 0; i < count; i += 1000) {
-        const { data } = await supabase
+        const { data, error: pageError } = await supabase
             .from("properties")
             .select("state, city, neighborhood, sellingType, type, price, discount, createdAt, geocodePrecision")
+            .order("caixaId")
             .range(i, i + 999);
 
+        if (pageError) return optionsError();
         if (data) allRows.push(...data);
     }
 
@@ -92,4 +95,8 @@ export async function GET() {
         maxPrice: prices.length > 0 ? Math.max(...prices) : 0,
         minDiscount: discounts.length > 0 ? Math.min(...discounts) : 0,
     });
+}
+
+function optionsError() {
+    return NextResponse.json({ error: "Não foi possível carregar os filtros." }, { status: 500 });
 }

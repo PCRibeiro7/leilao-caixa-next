@@ -1,3 +1,5 @@
+import type { Database } from "./database";
+
 export enum PropertyType {
     Apartment = "Apartamento",
     House = "Casa",
@@ -54,3 +56,27 @@ export interface GeocodedProperty extends Property {
     geocodePrecision: GeocodePrecision;
     geocodeProvider: GeocodeProvider;
 }
+
+type PropertyRow = Database["public"]["Tables"]["properties"]["Row"];
+
+export type PropertyMarker = Pick<PropertyRow, "caixaId" | "latitude" | "longitude" | "geocodePrecision">;
+
+export type PropertySummary = PropertyMarker &
+    Pick<
+        PropertyRow,
+        | "address"
+        | "city"
+        | "state"
+        | "neighborhood"
+        | "type"
+        | "sellingType"
+        | "price"
+        | "priceAsCurrency"
+        | "discount"
+        | "totalArea"
+        | "builtArea"
+        | "landArea"
+        | "bedrooms"
+    >;
+
+export type PropertyDetails = PropertySummary & Pick<PropertyRow, "evaluationPrice" | "street" | "number">;

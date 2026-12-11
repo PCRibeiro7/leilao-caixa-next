@@ -1,5 +1,4 @@
 import { PropertyFilters } from "@/types/PropertyFilters";
-import { GeocodedProperty } from "@/types/Property";
 import { createClient } from "@/utils/supabase/server";
 import moment from "moment";
 import { NextRequest, NextResponse } from "next/server";
@@ -65,25 +64,30 @@ export async function POST(request: NextRequest) {
         supabase.from("properties").select("caixaId", { count: "exact", head: true }),
         filters,
     );
-    const { count } = await countQuery;
-    const totalCount = count || 0;
+    const { count, error } = await countQuery;
+    if (error || count === null) return resultsError();
+    const totalCount = count;
 
     if (totalCount === 0) {
         return NextResponse.json([]);
     }
 
+    const columns =
+        request.nextUrl.searchParams.get("view") === "table"
+            ? "caixaId, latitude, longitude, geocodePrecision, address, city, state, neighborhood, type, sellingType, price, priceAsCurrency, discount, totalArea, builtArea, landArea, bedrooms"
+            : "caixaId, latitude, longitude, geocodePrecision";
     const promises = [];
     for (let i = 0; i < totalCount; i += 1000) {
-        const pageQuery = applyFilters(supabase.from("properties").select("caixaId, latitude, longitude"), filters);
+        const pageQuery = applyFilters(supabase.from("properties").select(columns), filters).order("caixaId");
         promises.push(pageQuery.range(i, i + 999));
     }
 
-    const allProperties: GeocodedProperty[] = [];
     const results = await Promise.all(promises);
-    for (const result of results) {
-        if (!result.data) continue;
-        allProperties.push(...result.data);
-    }
+    if (results.some((result) => result.error)) return resultsError();
 
-    return NextResponse.json(allProperties);
+    return NextResponse.json(results.flatMap((result) => result.data ?? []));
+}
+
+function resultsError() {
+    return NextResponse.json({ error: "Não foi possível carregar os imóveis." }, { status: 500 });
 }

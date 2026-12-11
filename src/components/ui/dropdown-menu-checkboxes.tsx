@@ -37,11 +37,11 @@ type DropdownMenuCheckboxesProps = {
     availableOptions?: DropdownMenuCheckboxOption[];
     groups?: DropdownMenuCheckboxGroup[];
     onCheckedChange: (label: string, checked: Checked) => void;
-    toggleAll?: () => void;
+    clearSelection?: () => void;
 };
 
 export function DropdownMenuCheckboxes(props: DropdownMenuCheckboxesProps) {
-    const { title, availableOptions = [], groups, onCheckedChange, toggleAll } = props;
+    const { title, availableOptions = [], groups, onCheckedChange, clearSelection } = props;
     const [visibleOptionsCount, setVisibleOptionsCount] = useState(20);
 
     const inputRef = useRef<HTMLInputElement>(null);
@@ -50,8 +50,14 @@ export function DropdownMenuCheckboxes(props: DropdownMenuCheckboxesProps) {
     const [search, setSearch] = useState("");
 
     const allOptions = groups ? groups.flatMap((group) => group.options) : availableOptions;
+    const normalize = (value: string) =>
+        value
+            .normalize("NFD")
+            .replace(/\p{Diacritic}/gu, "")
+            .toLowerCase();
+    const query = normalize(search.trim());
     const matchesSearch = (option: DropdownMenuCheckboxOption) =>
-        search ? option.label.toLowerCase().includes(search.toLowerCase()) : true;
+        normalize(option.display ?? option.label).includes(query);
 
     const filteredAvailableOptions = allOptions.filter(matchesSearch);
 
@@ -93,27 +99,43 @@ export function DropdownMenuCheckboxes(props: DropdownMenuCheckboxesProps) {
     );
 
     return (
-        <DropdownMenu open={isOpen}>
+        <DropdownMenu
+            open={isOpen}
+            onOpenChange={(open) => {
+                setIsOpen(open);
+                if (!open) {
+                    setSearch("");
+                    setVisibleOptionsCount(20);
+                }
+            }}
+        >
             <DropdownMenuTrigger asChild>
-                <Button variant="outline" className="w-full h-10" onClick={() => setIsOpen(true)}>
-                    {title}
+                <Button type="button" variant="outline" className="h-11 w-full justify-between rounded-xl px-3">
+                    <span className="truncate">{title}</span>
+                    {allOptions.some((option) => option.checked) && (
+                        <span className="rounded-md bg-secondary px-1.5 py-0.5 text-xs tabular-nums">
+                            {allOptions.filter((option) => option.checked).length}
+                        </span>
+                    )}
                 </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent
-                className="w-56"
-                onInteractOutside={() => {
-                    setIsOpen(false);
-                    setVisibleOptionsCount(20);
-                }}
-            >
-                <DropdownMenuLabel>
-                    <Button className="w-full" variant={"outline"} onClick={toggleAll}>
-                        {allOptions.find((option) => option.checked) ? "Desabilitar Todos" : "Habilitar Todos"}
-                    </Button>
-                </DropdownMenuLabel>
-                <div onKeyDown={(e) => e.stopPropagation()}>
+            <DropdownMenuContent className="z-[60] w-64">
+                {clearSelection && allOptions.some((option) => option.checked) && (
+                    <DropdownMenuLabel>
+                        <Button type="button" className="w-full" variant="outline" onClick={clearSelection}>
+                            Limpar seleção
+                        </Button>
+                    </DropdownMenuLabel>
+                )}
+                <div
+                    onKeyDown={(event) => {
+                        if (event.key.length === 1) event.stopPropagation();
+                        if (event.key === "Enter") event.preventDefault();
+                    }}
+                >
                     <Input
                         type="search"
+                        aria-label={`Buscar em ${title}`}
                         placeholder="Buscar..."
                         className="w-full"
                         value={search}
@@ -130,10 +152,15 @@ export function DropdownMenuCheckboxes(props: DropdownMenuCheckboxesProps) {
                                   <DropdownMenuLabel className="space-y-2">
                                       <span>{group.label}</span>
                                       {group.toggleAll ? (
-                                          <Button className="w-full" variant="outline" onClick={group.toggleAll}>
-                                              {group.allOptions.find((option) => option.checked)
-                                                  ? `Desabilitar ${group.label}`
-                                                  : `Habilitar ${group.label}`}
+                                          <Button
+                                              type="button"
+                                              className="w-full"
+                                              variant="outline"
+                                              onClick={group.toggleAll}
+                                          >
+                                              {group.allOptions.every((option) => option.checked)
+                                                  ? `Remover ${group.label}`
+                                                  : `Selecionar ${group.label}`}
                                           </Button>
                                       ) : null}
                                   </DropdownMenuLabel>
@@ -142,6 +169,7 @@ export function DropdownMenuCheckboxes(props: DropdownMenuCheckboxesProps) {
                                           className="cursor-pointer"
                                           key={option.label}
                                           checked={option.checked}
+                                          onSelect={(event) => event.preventDefault()}
                                           onCheckedChange={(checked) => onCheckedChange(option.label, checked)}
                                       >
                                           {option.icon ? (
@@ -157,6 +185,7 @@ export function DropdownMenuCheckboxes(props: DropdownMenuCheckboxesProps) {
                                   className="cursor-pointer"
                                   key={option.label}
                                   checked={option.checked}
+                                  onSelect={(event) => event.preventDefault()}
                                   onCheckedChange={(checked) => onCheckedChange(option.label, checked)}
                               >
                                   {option.icon ? (

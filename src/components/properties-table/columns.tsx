@@ -1,98 +1,96 @@
 "use client";
 
-import { GeocodedProperty } from "@/types/Property";
-import { ColumnDef, SortingColumn } from "@tanstack/react-table";
-import { Button } from "../ui/button";
-import { CaretSortIcon } from "@radix-ui/react-icons";
+import { Button } from "@/components/ui/button";
+import type { PropertySummary } from "@/types/Property";
+import { getArea, getPropertyPrice } from "@/utils/property-display";
+import { createColumnHelper, type Column } from "@tanstack/react-table";
+import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 
-export function getArea(property: GeocodedProperty) {
-    if (property.totalArea) {
-        return property.totalArea;
-    }
-    if (property.builtArea) {
-        return property.builtArea;
-    }
-    return property.landArea;
+function Header<T>({ label, column }: { label: string; column: Column<PropertySummary, T> }) {
+    const direction = column.getIsSorted();
+    const Icon = direction === "asc" ? ArrowUp : direction === "desc" ? ArrowDown : ArrowUpDown;
+
+    return (
+        <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="-ml-2 px-2 font-semibold"
+            onClick={column.getToggleSortingHandler()}
+        >
+            {label}
+            <Icon aria-hidden className={direction ? "text-primary" : "text-muted-foreground"} />
+        </Button>
+    );
 }
 
-type HeaderButtonProps = {
-    header: string;
-    column: SortingColumn<GeocodedProperty>;
-};
+const column = createColumnHelper<PropertySummary>();
 
-const HeaderButton = ({ header, column }: HeaderButtonProps) => (
-    <Button
-        variant="ghost"
-        size="sm"
-        className="-ml-3 h-8 text-xs font-semibold uppercase tracking-wider text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
-        onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-    >
-        {header}
-        <CaretSortIcon className="ml-1 h-3.5 w-3.5" />
-    </Button>
-);
-
-export const columns: ColumnDef<GeocodedProperty>[] = [
-    {
-        accessorKey: "address",
-        header: ({ column }) => <HeaderButton column={column} header="Endereço" />,
-        size: 400,
+export const columns = [
+    column.accessor((property) => property.address ?? undefined, {
+        id: "address",
+        header: ({ column }) => <Header column={column} label="Imóvel" />,
+        sortUndefined: "last",
         cell: ({ row }) => (
-            <span className="font-medium text-zinc-900 dark:text-zinc-100">{row.getValue("address")}</span>
-        ),
-    },
-    {
-        accessorKey: "city",
-        header: ({ column }) => <HeaderButton column={column} header="Cidade" />,
-    },
-    {
-        accessorKey: "neighborhood",
-        header: ({ column }) => <HeaderButton column={column} header="Bairro" />,
-    },
-    {
-        accessorKey: "type",
-        header: ({ column }) => <HeaderButton column={column} header="Tipo de Imóvel" />,
-        cell: ({ row }) => (
-            <span className="inline-flex items-center rounded-md bg-zinc-100 dark:bg-zinc-800 px-2 py-0.5 text-xs font-medium text-zinc-600 dark:text-zinc-300">
-                {row.getValue("type")}
+            <span className="block max-w-[22rem] text-left font-medium text-foreground">
+                {row.original.address || row.original.type || "Imóvel " + row.original.caixaId}
             </span>
         ),
-    },
-    {
-        accessorKey: "sellingType",
-        header: ({ column }) => <HeaderButton column={column} header="Tipo de Venda" />,
+    }),
+    column.accessor((property) => property.price ?? undefined, {
+        id: "price",
+        header: ({ column }) => <Header column={column} label="Preço" />,
+        sortingFn: "basic",
+        sortDescFirst: false,
+        sortUndefined: "last",
         cell: ({ row }) => (
-            <span className="text-zinc-500 dark:text-zinc-400 text-xs">{row.getValue("sellingType")}</span>
-        ),
-    },
-    {
-        accessorKey: "priceAsCurrency",
-        header: ({ column }) => <HeaderButton column={column} header="Preço" />,
-        cell: ({ row }) => (
-            <span className="font-semibold text-emerald-700 dark:text-emerald-400 tabular-nums">
-                {row.getValue("priceAsCurrency")}
+            <span className="whitespace-nowrap font-semibold tabular-nums text-primary">
+                {getPropertyPrice(row.original)}
             </span>
         ),
-    },
-    {
-        accessorKey: "discount",
-        header: ({ column }) => <HeaderButton column={column} header="Desconto" />,
-        accessorFn: (property) => property.discount,
-        cell: ({ row }) => {
-            const discount = row.getValue("discount") as number;
-            return (
-                <span className="inline-flex items-center rounded-full bg-red-50 dark:bg-red-950 px-2 py-0.5 text-xs font-semibold text-red-700 dark:text-red-400 tabular-nums">
-                    -{discount}%
-                </span>
+    }),
+    column.accessor((property) => property.discount ?? undefined, {
+        id: "discount",
+        header: ({ column }) => <Header column={column} label="Desconto" />,
+        sortingFn: "basic",
+        sortUndefined: "last",
+        cell: ({ getValue }) => {
+            const value = getValue();
+            return value !== undefined ? <span className="tabular-nums">{value.toLocaleString("pt-BR")}%</span> : "—";
+        },
+    }),
+    column.accessor((property) => property.city ?? undefined, {
+        id: "city",
+        header: ({ column }) => <Header column={column} label="Cidade" />,
+        sortUndefined: "last",
+        cell: ({ row }) => [row.original.city, row.original.state].filter(Boolean).join(" – ") || "—",
+    }),
+    column.accessor((property) => property.neighborhood ?? undefined, {
+        id: "neighborhood",
+        header: ({ column }) => <Header column={column} label="Bairro" />,
+        sortUndefined: "last",
+        cell: ({ getValue }) => getValue() || "—",
+    }),
+    column.accessor(getArea, {
+        id: "area",
+        header: ({ column }) => <Header column={column} label="Área" />,
+        sortingFn: "basic",
+        sortUndefined: "last",
+        cell: ({ getValue }) => {
+            const value = getValue();
+            return value ? (
+                <span className="whitespace-nowrap tabular-nums">{value.toLocaleString("pt-BR")} m²</span>
+            ) : (
+                "—"
             );
         },
-    },
-    {
-        accessorKey: "totalArea",
-        accessorFn: (property) => getArea(property),
-        header: ({ column }) => <HeaderButton column={column} header="Área" />,
-        cell: ({ row }) => (
-            <span className="tabular-nums text-zinc-600 dark:text-zinc-300">{row.getValue("totalArea")} m²</span>
-        ),
-    },
+    }),
+    column.accessor("type", {
+        header: ({ column }) => <Header column={column} label="Tipo de imóvel" />,
+        cell: ({ getValue }) => getValue() || "—",
+    }),
+    column.accessor("sellingType", {
+        header: ({ column }) => <Header column={column} label="Tipo de venda" />,
+        cell: ({ getValue }) => getValue() || "—",
+    }),
 ];

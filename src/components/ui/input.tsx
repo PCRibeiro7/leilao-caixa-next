@@ -16,7 +16,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
                 {label && <label className="mb-1 text-sm  text-gray-700">{label}</label>}
                 <div
                     className={cn(
-                        "flex items-center h-10 w-full rounded-md border border-input bg-background text-sm ring-offset-background overflow-hidden disabled:cursor-not-allowed disabled:opacity-50",
+                        "flex items-center h-10 w-full rounded-md border border-input bg-background text-sm ring-offset-background overflow-hidden focus-within:ring-2 focus-within:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
                         className,
                     )}
                 >
